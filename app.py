@@ -502,7 +502,7 @@ if "cart" not in st.session_state:
     st.session_state.cart = []
 
 # ─────────────────────────────────────────────
-# 사이드바
+# 사이드바 (이력 + 환산지수 표시 전용)
 # ─────────────────────────────────────────────
 with st.sidebar:
     st.markdown("""
@@ -511,35 +511,9 @@ with st.sidebar:
         <div style='font-size:1.1rem; font-weight:900; color:#ffffff; margin-top:0.3rem;'>청구심사 도우미</div>
         <div style='font-size:0.75rem; color:#90caf9; margin-top:0.2rem;'>수가 계산기 v2.1</div>
     </div>
+    <hr style='border-color:rgba(255,255,255,0.15); margin:0.5rem 0 1rem 0;'>
+    <div class='sidebar-section-title'>📋 최근 계산 이력</div>
     """, unsafe_allow_html=True)
-
-    st.markdown("<hr style='border-color:rgba(255,255,255,0.15); margin:0.5rem 0 1rem 0;'>", unsafe_allow_html=True)
-
-    st.markdown("<div class='sidebar-section-title'>📅 적용 연도</div>", unsafe_allow_html=True)
-    year = st.selectbox("적용 연도", ["2026", "2025", "2024"], label_visibility="collapsed")
-
-    st.markdown("<div class='sidebar-section-title'>🏛 요양기관 종별</div>", unsafe_allow_html=True)
-    facility = st.selectbox("기관 종별", ["의원급", "병원급", "종합병원", "상급종합병원"], label_visibility="collapsed")
-
-    st.markdown("<div class='sidebar-section-title'>🔬 진료 과목</div>", unsafe_allow_html=True)
-    available_subjects = [k for k, v in CONVERSION_INDEX[year][facility].items() if v is not None]
-    subject = st.selectbox("진료과목", available_subjects, label_visibility="collapsed")
-
-    current_index = CONVERSION_INDEX[year][facility][subject]
-
-    st.markdown(f"""
-    <div class='index-display'>
-        <div style='font-size:0.72rem; color:#90caf9; letter-spacing:1px; text-transform:uppercase; font-weight:700;'>현재 적용 환산지수</div>
-        <div class='index-num'>{current_index:.1f}<span style='font-size:1rem; font-weight:400; color:rgba(255,255,255,0.6);'> 원/점</span></div>
-        <div class='index-sub'>{year}년 · {facility} · {subject}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    if year == "2026":
-        st.markdown("<div style='margin-top:0.5rem;'><span class='success-chip'>✅ 최신연도</span></div>", unsafe_allow_html=True)
-
-    st.markdown("<hr style='border-color:rgba(255,255,255,0.15); margin:1.2rem 0;'>", unsafe_allow_html=True)
-    st.markdown("<div class='sidebar-section-title'>📋 최근 계산 이력</div>", unsafe_allow_html=True)
 
     if st.session_state.history:
         for h in reversed(st.session_state.history[-5:]):
@@ -555,6 +529,52 @@ with st.sidebar:
             st.rerun()
     else:
         st.markdown("<div style='color:rgba(255,255,255,0.45); font-size:0.82rem; padding:0.5rem 0;'>계산 이력이 없습니다.</div>", unsafe_allow_html=True)
+
+# ─────────────────────────────────────────────
+# 상단 설정 바 (연도 / 종별 / 진료과목) - 메인 화면
+# ─────────────────────────────────────────────
+st.markdown("""
+<div style='background:#ffffff; border:1.5px solid #cfd8dc; border-radius:14px;
+            padding:1.1rem 1.5rem 0.8rem 1.5rem; margin-bottom:1.2rem;
+            box-shadow:0 2px 8px rgba(0,0,0,0.06);'>
+    <div style='font-size:0.78rem; font-weight:800; color:#1565c0; letter-spacing:1.2px;
+                text-transform:uppercase; margin-bottom:0.7rem;'>
+        ⚙️ 기본 설정 — 연도 · 요양기관 종별 · 진료 과목
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+cfg_col1, cfg_col2, cfg_col3, cfg_col4 = st.columns([1, 1.3, 1.1, 1.5])
+with cfg_col1:
+    st.markdown("<div style='font-size:0.82rem; font-weight:700; color:#37474f; margin-bottom:4px;'>📅 적용 연도</div>", unsafe_allow_html=True)
+    year = st.selectbox("적용 연도", ["2026", "2025", "2024"],
+                        key="sel_year", label_visibility="collapsed")
+with cfg_col2:
+    st.markdown("<div style='font-size:0.82rem; font-weight:700; color:#37474f; margin-bottom:4px;'>🏛 요양기관 종별</div>", unsafe_allow_html=True)
+    facility = st.selectbox("기관 종별",
+                            ["의원급", "병원급", "종합병원", "상급종합병원"],
+                            key="sel_facility", label_visibility="collapsed")
+with cfg_col3:
+    st.markdown("<div style='font-size:0.82rem; font-weight:700; color:#37474f; margin-bottom:4px;'>🔬 진료 과목</div>", unsafe_allow_html=True)
+    available_subjects = [k for k, v in CONVERSION_INDEX[year][facility].items() if v is not None]
+    subject = st.selectbox("진료과목", available_subjects,
+                           key="sel_subject", label_visibility="collapsed")
+with cfg_col4:
+    current_index = CONVERSION_INDEX[year][facility][subject]
+    label_new = "✅ 최신연도" if year == "2026" else ""
+    st.markdown(f"""
+    <div style='background:linear-gradient(135deg,#0d47a1,#1565c0); border-radius:10px;
+                padding:0.6rem 1rem; color:#fff; margin-top:0px;'>
+        <div style='font-size:0.7rem; color:rgba(255,255,255,0.65); letter-spacing:1px;'>현재 적용 환산지수 {label_new}</div>
+        <div style='font-family:JetBrains Mono,monospace; font-size:1.5rem; font-weight:900;
+                    color:#fff176; line-height:1.2;'>{current_index:.1f}
+            <span style='font-size:0.85rem; font-weight:400; color:rgba(255,255,255,0.6);'>원/점</span>
+        </div>
+        <div style='font-size:0.72rem; color:rgba(255,255,255,0.55); margin-top:1px;'>
+            {year}년 · {facility} · {subject}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────
 # 메인 헤더
